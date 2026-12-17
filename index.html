@@ -339,6 +339,7 @@
                 <option value="halfa5" data-i18n="optSizeHalfA5">รูปครึ่ง A5 — 99 × 130 มม.</option>
                 <option value="strip" data-i18n="optSizeStrip">รูปยาว (ตู้สติ๊กเกอร์) — 61 × 205 มม.</option>
                 <option value="a5" data-i18n="optSizeA5">รูปขนาด A5 — 130 × 204 มม.</option>
+                <option value="sq25" data-i18n="optSizeSq25">รูปจัตุรัส — 25 × 25 มม.</option>
                 <option value="id1" data-i18n="optSizeId1">รูปติดบัตร 1 นิ้ว — 25 × 35 มม.</option>
                 <option value="id15" data-i18n="optSizeId15">รูปติดบัตร 1.5 นิ้ว — 30 × 40 มม.</option>
                 <option value="id2" data-i18n="optSizeId2">รูปติดบัตร 2 นิ้ว — 40 × 55 มม.</option>
@@ -423,7 +424,9 @@
                   <option value="halfa5" data-i18n="optSizeHalfA5">รูปครึ่ง A5 — 99 × 130 มม.</option>
                   <option value="strip" data-i18n="optSizeStrip">รูปยาว (ตู้สติ๊กเกอร์) — 61 × 205 มม.</option>
                   <option value="a5" data-i18n="optSizeA5">รูปขนาด A5 — 130 × 204 มม.</option>
-                  <option value="id1" data-i18n="optSizeId1">รูปติดบัตร 1 นิ้ว — 25 × 35 มม.</option>
+                  <option value="sq25" data-i18n="optSizeSq25">รูปจัตุรัส — 25 × 25 มม.</option>
+                  <option value="sq25" data-i18n="optSizeSq25">รูปจัตุรัส — 25 × 25 มม.</option>
+                <option value="id1" data-i18n="optSizeId1">รูปติดบัตร 1 นิ้ว — 25 × 35 มม.</option>
                   <option value="id15" data-i18n="optSizeId15">รูปติดบัตร 1.5 นิ้ว — 30 × 40 มม.</option>
                   <option value="id2" data-i18n="optSizeId2">รูปติดบัตร 2 นิ้ว — 40 × 55 มม.</option>
                   <option value="page" data-i18n="optPresetPage">เต็มพื้นที่พิมพ์ของแผ่น</option>
@@ -598,6 +601,7 @@
       secSizePaper:'ขนาดและกระดาษ', lblPhotoSize:'ขนาดรูป',
       optSizeCard:'การ์ด — 55 × 86 มม.', optSizeFull:'การ์ดเต็มกรอบ — 64 × 102 มม.',
       optSize4x6Full:'รูป 4×6 นิ้ว เต็มภาพ — 101.6 × 152.4 มม.',
+      optSizeSq25:'รูปจัตุรัส — 25 × 25 มม.',
       optSizeId1:'รูปติดบัตร 1 นิ้ว — 25 × 35 มม.', optSizeId15:'รูปติดบัตร 1.5 นิ้ว — 30 × 40 มม.',
       optSizeId2:'รูปติดบัตร 2 นิ้ว — 40 × 55 มม.', optSizeIdSet:'ชุดรูปติดบัตร (หลายขนาดในแผ่นเดียว)',
       sizeShort_id1:'1 นิ้ว', sizeShort_id15:'1.5 นิ้ว', sizeShort_id2:'2 นิ้ว',
@@ -728,6 +732,7 @@
       secSizePaper:'Size & Paper', lblPhotoSize:'Photo size',
       optSizeCard:'Card — 55 × 86 mm', optSizeFull:'Full-bleed card — 64 × 102 mm',
       optSize4x6Full:'4×6 in full photo — 101.6 × 152.4 mm',
+      optSizeSq25:'Square photo — 25 × 25 mm',
       optSizeId1:'ID photo 1 in — 25 × 35 mm', optSizeId15:'ID photo 1.5 in — 30 × 40 mm',
       optSizeId2:'ID photo 2 in — 40 × 55 mm', optSizeIdSet:'ID photo set (mixed sizes per sheet)',
       sizeShort_id1:'1 in', sizeShort_id15:'1.5 in', sizeShort_id2:'2 in',
@@ -877,6 +882,7 @@
 
   var SIZES={
     card  :{name:'การ์ด',       w:55,  h:86,   tag:'card'},
+    sq25  :{name:'รูปจัตุรัส 25 มม.',    w:25, h:25, tag:'sq25'},
     id1   :{name:'รูปติดบัตร 1 นิ้ว',   w:25, h:35, tag:'id1in'},
     id15  :{name:'รูปติดบัตร 1.5 นิ้ว', w:30, h:40, tag:'id1.5in'},
     id2   :{name:'รูปติดบัตร 2 นิ้ว',   w:40, h:55, tag:'id2in'},
