@@ -233,6 +233,10 @@
   /* โหมดวางอิสระ: กรอบไม่มีพื้นขาวของตัวเอง → รูป PNG พื้นใสซ้อนทับรูปอื่นได้ (ตรงกับไฟล์ที่บันทึก) */
   body.free .card.fitem{background:transparent !important}
 
+  /* กรอบลากคลุมเลือกหลายรูป */
+  #marq{position:fixed;z-index:50;border:1px dashed var(--reg);background:rgba(47,93,140,.14);pointer-events:none}
+  @media print{ #marq{display:none !important} }
+
   /* ---------- หน้าต่างลบพื้นหลัง ---------- */
   #bgm{position:fixed;inset:0;z-index:1000;background:rgba(10,13,18,.72);display:flex;
        align-items:center;justify-content:center;padding:10px}
@@ -691,7 +695,7 @@
       undoTitle:'ย้อนกลับ (Ctrl+Z)', redoTitle:'ทำซ้ำ (Ctrl+Y)', undone:'ย้อนกลับแล้ว', redone:'ทำซ้ำแล้ว',
       lblPaperOri:'แนวกระดาษ', btnAddAll:'ใส่ทุกรูปลงแผ่นนี้', btnAddSheet:'+ เพิ่มแผ่น', btnDelSheet:'ลบแผ่นนี้',
       secFreeItem:'รูปบนแผ่น',
-      freeHint:'คลิกรูปในแถบ “รูปภาพ” หรือลากรูป/ไฟล์มาวางบนแผ่นได้เลย · ลาก = ย้ายกรอบ · ลากมุมขวาล่าง = ปรับขนาด · ดับเบิลคลิก = ครอป · Ctrl+คลิก = เลือกหลายรูป (Ctrl+A ทั้งแผ่น) · Shift+ลาก = เลื่อนรูปในกรอบ · Alt ค้าง = ไม่ดูดติด · ลากล้นกระดาษได้ (ส่วนที่ล้นไม่พิมพ์)',
+      freeHint:'คลิกรูปในแถบ “รูปภาพ” หรือลากรูป/ไฟล์มาวางบนแผ่นได้เลย · ลาก = ย้ายกรอบ · ลากมุมขวาล่าง = ปรับขนาด · ดับเบิลคลิก = ครอป · ลากบนที่ว่าง = คลุมเลือกหลายรูป · Ctrl+คลิก = เลือกเพิ่ม (Ctrl+A ทั้งแผ่น) · Shift+ลาก = เลื่อนรูปในกรอบ · Alt ค้าง = ไม่ดูดติด · ลากล้นกระดาษได้ (ส่วนที่ล้นไม่พิมพ์)',
       cropHint:'โหมดครอป: ลากขอบ = ตัด/เปิดขอบรูป · ลากรูป = เลื่อนรูปในกรอบ · ดับเบิลคลิก / Enter / Esc = เสร็จ',
       lblRotFrame:'หมุนกรอบ', btnRot90L:'↺ 90°', btnRot90R:'↻ 90°', btnRotReset:'รีเซ็ต', btnPan:'เลื่อนรูปในกรอบ', panHint:'หรือกด Shift ค้างแล้วลาก',
       btnSelAll:'เลือกทั้งแผ่น', selAllHint:'หรือกด Ctrl+A',
@@ -834,7 +838,7 @@
       undoTitle:'Undo (Ctrl+Z)', redoTitle:'Redo (Ctrl+Y)', undone:'Undone', redone:'Redone',
       lblPaperOri:'Paper orientation', btnAddAll:'Add all photos to this sheet', btnAddSheet:'+ Add sheet', btnDelSheet:'Delete this sheet',
       secFreeItem:'Photo on sheet',
-      freeHint:'Click a photo in “Photos”, or drag a photo or file straight onto a sheet · drag = move frame · bottom-right corner = resize · double-click = crop · Ctrl+click = select several (Ctrl+A = whole sheet) · Shift+drag = pan photo inside the frame · hold Alt = no snapping · frames may overflow the paper (the overflow is not printed)',
+      freeHint:'Click a photo in “Photos”, or drag a photo or file straight onto a sheet · drag = move frame · bottom-right corner = resize · double-click = crop · drag on empty space = box-select several · Ctrl+click = add to selection (Ctrl+A = whole sheet) · Shift+drag = pan photo inside the frame · hold Alt = no snapping · frames may overflow the paper (the overflow is not printed)',
       cropHint:'Crop mode: drag an edge = trim/restore · drag the photo = pan · double-click / Enter / Esc = done',
       lblRotFrame:'Rotate frame', btnRot90L:'↺ 90°', btnRot90R:'↻ 90°', btnRotReset:'Reset', btnPan:'Pan photo in frame', panHint:'Or hold Shift and drag',
       btnSelAll:'Select whole sheet', selAllHint:'Or press Ctrl+A',
@@ -2421,6 +2425,63 @@
   var zoomMode='fit', zoomVal=1;
   var view=el('view'), sizer=el('sizer'), scaler=el('scaler');
   function sheetPx(){ var pp=curPaper(); return {w:pp.w*PXMM, h:pp.h*PXMM} }
+
+  // ---------- ลากคลุมเลือกหลายรูป (โหมดวางอิสระ · เมาส์/ปากกา — นิ้วยังใช้เลื่อนหน้าจอตามเดิม) ----------
+  // เริ่มลากจากที่ว่าง (บนแผ่นหรือนอกแผ่น) → กรอบเส้นประ · รูปที่กรอบแตะถูกเลือกทั้งหมด
+  // กด Ctrl / Shift ค้าง = เพิ่มเข้ากลุ่มที่เลือกอยู่ · กลุ่มต้องอยู่แผ่นเดียวกัน → ใช้แผ่นที่กรอบคลุมมากที่สุด
+  (function(){
+    var box=document.createElement('div'); box.id='marq'; box.hidden=true; document.body.appendChild(box);
+    var on=false, moved=false, sx=0, sy=0, add=false, base=[], baseCur=0;
+    // จำกลุ่มเดิมไว้ก่อน เพราะคลิกที่ว่างของแผ่นจะล้างการเลือกทันที
+    view.addEventListener('pointerdown',function(){ base=selList().slice(); baseCur=cur },true);
+    view.addEventListener('pointerdown',function(e){
+      if(MODE!=='free'||e.pointerType==='touch'||e.button>0) return;
+      if(e.target.closest&&e.target.closest('.fitem')) return;
+      var vr=view.getBoundingClientRect();                // กดบนแถบเลื่อน = ไม่ใช่การลากคลุม
+      if(e.clientX-vr.left>view.clientWidth||e.clientY-vr.top>view.clientHeight) return;
+      on=true; moved=false; sx=e.clientX; sy=e.clientY; add=e.ctrlKey||e.metaKey||e.shiftKey;
+      try{ view.setPointerCapture(e.pointerId) }catch(err){}
+      e.preventDefault();
+    });
+    function pick(e){
+      var x0=Math.min(sx,e.clientX), y0=Math.min(sy,e.clientY), x1=Math.max(sx,e.clientX), y1=Math.max(sy,e.clientY);
+      box.style.left=x0+'px'; box.style.top=y0+'px'; box.style.width=(x1-x0)+'px'; box.style.height=(y1-y0)+'px';
+      var s=-1, best=0;
+      sheetEls.forEach(function(sh,i){
+        var r=sh.getBoundingClientRect();
+        var a=Math.max(0,Math.min(x1,r.right)-Math.max(x0,r.left))*Math.max(0,Math.min(y1,r.bottom)-Math.max(y0,r.top));
+        if(a>best){ best=a; s=i }
+      });
+      var hits=[];
+      if(s>=0) cardEls.forEach(function(cd){
+        if(+cd.dataset.sheet!==s||hits.indexOf(cd._it)>=0) return;
+        var r=cd.getBoundingClientRect();
+        if(r.left<x1&&r.right>x0&&r.top<y1&&r.bottom>y0) hits.push(cd._it);
+      });
+      var keep=(add&&(s<0||s===baseCur)) ? base.filter(function(it){ return hits.indexOf(it)<0 }) : [];
+      fsels=keep.concat(hits); fsel=fsels[fsels.length-1]||null;
+      if(s>=0) cur=s;
+      markPick();
+    }
+    view.addEventListener('pointermove',function(e){
+      if(!on) return;
+      if(!moved){
+        if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)<5) return;
+        moved=true; fcrop=null; box.hidden=false;
+      }
+      pick(e);
+    });
+    function end(e){
+      if(!on) return; on=false;
+      try{ view.releasePointerCapture(e.pointerId) }catch(err){}
+      box.hidden=true;
+      if(!moved) return;
+      showSheet(); syncEditor(); renderStrip();
+      if(fsels.length>1) say(T('multiLabel',fsels.length));
+    }
+    view.addEventListener('pointerup',end);
+    view.addEventListener('pointercancel',end);
+  })();
   function fitZoom(){
     var s=sheetPx();
     var pad=parseFloat(getComputedStyle(view).paddingLeft)*2 || 28;
