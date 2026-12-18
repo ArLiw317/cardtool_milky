@@ -230,6 +230,30 @@
     background-image:conic-gradient(#DADDE2 25%,#fff 0 50%,#DADDE2 0 75%,#fff 0);
     background-size:4mm 4mm}
   body.transp .card{background:transparent}
+  /* โหมดวางอิสระ: กรอบไม่มีพื้นขาวของตัวเอง → รูป PNG พื้นใสซ้อนทับรูปอื่นได้ (ตรงกับไฟล์ที่บันทึก) */
+  body.free .card.fitem{background:transparent !important}
+
+  /* ---------- หน้าต่างลบพื้นหลัง ---------- */
+  #bgm{position:fixed;inset:0;z-index:1000;background:rgba(10,13,18,.72);display:flex;
+       align-items:center;justify-content:center;padding:10px}
+  .bgbox{background:var(--surface);color:var(--ink);border-radius:10px;width:min(1100px,100%);
+         height:min(860px,100%);display:flex;flex-direction:column;overflow:hidden}
+  .bgbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 10px;font-size:12.5px}
+  .bgbar button{flex:none;width:auto}
+  .bgbar button.on{background:var(--reg);color:#fff;border-color:var(--reg)}
+  .bgbar input[type=range]{width:110px}
+  .bgbar .sp{flex:1}
+  .bgview{flex:1;min-height:0;overflow:auto;display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+          background-color:#fff;background-image:conic-gradient(#DADDE2 25%,#fff 0 50%,#DADDE2 0 75%,#fff 0);
+          background-size:16px 16px}
+  .bgstage{position:relative;margin:auto;flex:none}
+  .bgstage img{position:absolute;inset:0;width:100%;height:100%;opacity:.3;pointer-events:none;user-select:none}
+  .bgstage img.off{visibility:hidden}
+  .bgstage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .bgstage canvas.move{cursor:grab}
+  #bgCur{position:fixed;z-index:1001;border:1.5px solid #fff;outline:1px solid #000;border-radius:50%;
+         pointer-events:none;transform:translate(-50%,-50%)}
+  @media print{ #bgm,#bgCur{display:none !important} }
   [hidden]{display:none !important}                    /* ให้ hidden ชนะ display ของ class เสมอ */
 
   /* ---------- หน้าต่างเตือนก่อนพิมพ์ ---------- */
@@ -448,6 +472,9 @@
                 <button class="mini" id="fDup" data-i18n="btnDup">ทำสำเนา</button>
                 <button class="mini" id="fDel" data-i18n="btnDelItem">เอาออกจากแผ่น</button>
               </div>
+              <div class="row">
+                <button class="mini" id="fBg" data-i18n-title="bgBtnHint" title="ลบพื้นหลังอัตโนมัติ แล้วเลือกส่วนที่เก็บ/ลบเองได้">ลบพื้นหลัง</button>
+              </div>
               <div class="tip" id="fedge" hidden data-i18n="tipNearEdge">รูปอยู่ห่างขอบกระดาษไม่ถึง 3 มม. — เครื่องที่พิมพ์ชิดขอบได้แค่ 3 มม. (เช่น Epson L3350) จะพิมพ์ส่วนนั้นไม่ติด</div>
             </div>
           </div>
@@ -585,6 +612,31 @@
   </div>
 </div>
 
+<div id="bgm" hidden>
+  <div class="bgbox">
+    <div class="bgbar">
+      <b data-i18n="bgTitle">ลบพื้นหลัง</b>
+      <button class="mini" id="bgKeep" data-i18n="bgKeep">แปรงเก็บ</button>
+      <button class="mini" id="bgErase" data-i18n="bgErase">แปรงลบ</button>
+      <button class="mini" id="bgMove" data-i18n="bgMove">เลื่อนภาพ</button>
+      <span data-i18n="bgSize">ขนาดแปรง</span><input type="range" id="bgSz" min="4" max="160" value="36">
+      <span data-i18n="lblZoom">ซูม</span><input type="range" id="bgZoom" min="100" max="800" value="100">
+      <label class="chk"><input type="checkbox" id="bgGhost" checked> <span data-i18n="bgGhost">เห็นส่วนที่ลบแบบจาง</span></label>
+    </div>
+    <div class="bgview" id="bgView"><div class="bgstage" id="bgStage"><img id="bgOrig" alt=""><canvas id="bgCv"></canvas></div></div>
+    <div class="bgbar">
+      <button class="mini" id="bgUndo" data-i18n="bgUndo">ย้อนกลับ</button>
+      <button class="mini" id="bgAuto" data-i18n="bgAuto">กลับเป็นผลอัตโนมัติ</button>
+      <button class="mini" id="bgAll" data-i18n="bgAll">เก็บทั้งรูป</button>
+      <span class="sp"></span>
+      <button class="ghost" id="bgPng" data-i18n="bgPng">ดาวน์โหลด PNG</button>
+      <button class="ghost" id="bgCancel" data-i18n="btnCancel">ยกเลิก</button>
+      <button class="go" id="bgDone" data-i18n="bgDone">วางลงแผ่น</button>
+    </div>
+  </div>
+</div>
+<div id="bgCur" hidden></div>
+
 <script>
 (function(){
   var GAP=2, MINM=3, MINM_TIGHT=2, JPEG_Q=0.98;   // ขอบปกติ / ขอบแคบ (ใช้เฉพาะเมื่อได้รูปเพิ่ม)
@@ -649,6 +701,18 @@
       lblWmm:'กว้าง (มม.)', lblHmm:'สูง (มม.)', lblXmm:'ซ้าย X (มม.)', lblYmm:'บน Y (มม.)',
       lblPreset:'ตั้งขนาดกรอบ', optPresetPick:'เลือกขนาด…', optPresetPage:'เต็มพื้นที่พิมพ์ของแผ่น',
       btnDup:'ทำสำเนา', btnDelItem:'เอาออกจากแผ่น',
+      btnBg:'ลบพื้นหลัง', btnBgEdit:'แก้ส่วนที่ลบ / เก็บ', bgBtnHint:'ลบพื้นหลังอัตโนมัติ แล้วเลือกส่วนที่เก็บ/ลบเองได้',
+      bgTitle:'ลบพื้นหลัง', bgKeep:'แปรงเก็บ', bgErase:'แปรงลบ', bgMove:'เลื่อนภาพ', bgSize:'ขนาดแปรง',
+      bgGhost:'เห็นส่วนที่ลบแบบจาง', bgUndo:'ย้อนกลับ', bgAuto:'กลับเป็นผลอัตโนมัติ', bgAll:'เก็บทั้งรูป',
+      bgPng:'ดาวน์โหลด PNG', bgDone:'วางลงแผ่น',
+      bgLoading:'กำลังเตรียมตัวลบพื้นหลัง… (ครั้งแรกต้องดาวน์โหลดโมเดล อาจใช้เวลาสักครู่)',
+      bgFetch:function(p){ return 'กำลังดาวน์โหลดโมเดล '+p+'%' },
+      bgWorking:'กำลังลบพื้นหลัง…', bgBusyBtn:'กำลังทำ…',
+      btnBgMany:function(n){ return 'ลบพื้นหลังทุกรูปที่เลือก ('+n+')' },
+      bgManyDone:function(n){ return 'ลบพื้นหลังแล้ว '+n+' รูป — รูปไหนยังไม่เนียน คลิกเลือกรูปนั้นแล้วกด “แก้ส่วนที่ลบ / เก็บ”' },
+      bgFail:'ลบพื้นหลังไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่',
+      bgHint:'ระบาย “แปรงเก็บ” เพื่อเอาส่วนที่หายกลับมา · “แปรงลบ” เพื่อลบเพิ่ม · ล้อเมาส์ = ซูม',
+      bgPlaced:'วางรูปพื้นใส (PNG) ลงแผ่นแล้ว', pastedPlaced:'วางรูปที่คัดลอกลงแผ่นแล้ว',
       tipNearEdge:'รูปอยู่ห่างขอบกระดาษไม่ถึง 3 มม. — เครื่องที่พิมพ์ชิดขอบได้แค่ 3 มม. (เช่น Epson L3350) จะพิมพ์ส่วนนั้นไม่ติด',
       freeInfo:function(paper,land,n){ return 'วางอิสระ · '+paper+' แนว'+(land?'นอน':'ตั้ง')+' · '+n+' รูปในแผ่นนี้' },
       countFree:function(n,items){ return n+' รูป · วางแล้ว '+items },
@@ -780,6 +844,18 @@
       lblWmm:'Width (mm)', lblHmm:'Height (mm)', lblXmm:'Left X (mm)', lblYmm:'Top Y (mm)',
       lblPreset:'Set frame size', optPresetPick:'Choose a size…', optPresetPage:'Whole printable area',
       btnDup:'Duplicate', btnDelItem:'Remove from sheet',
+      btnBg:'Remove background', btnBgEdit:'Edit kept / removed areas', bgBtnHint:'Remove the background automatically, then choose what to keep or remove',
+      bgTitle:'Remove background', bgKeep:'Keep brush', bgErase:'Erase brush', bgMove:'Pan', bgSize:'Brush size',
+      bgGhost:'Show removed areas faintly', bgUndo:'Undo', bgAuto:'Back to automatic result', bgAll:'Keep whole photo',
+      bgPng:'Download PNG', bgDone:'Place on sheet',
+      bgLoading:'Preparing background removal… (the first run downloads the model and may take a while)',
+      bgFetch:function(p){ return 'Downloading model '+p+'%' },
+      bgWorking:'Removing background…', bgBusyBtn:'Working…',
+      btnBgMany:function(n){ return 'Remove background of all selected ('+n+')' },
+      bgManyDone:function(n){ return 'Background removed on '+n+' photo(s) — to touch one up, select it and press “Edit kept / removed areas”' },
+      bgFail:'Background removal failed — check your internet connection and try again',
+      bgHint:'Paint with “Keep brush” to bring areas back · “Erase brush” to remove more · mouse wheel = zoom',
+      bgPlaced:'Transparent PNG placed on the sheet', pastedPlaced:'Pasted image placed on the sheet',
       tipNearEdge:'This photo is less than 3 mm from the paper edge — printers limited to 3 mm (e.g. Epson L3350) won’t print that part',
       freeInfo:function(paper,land,n){ return 'Free · '+paper+' '+(land?'landscape':'portrait')+' · '+n+' on this sheet' },
       countFree:function(n,items){ return n+' photo(s) · '+items+' placed' },
@@ -1868,7 +1944,7 @@
   function syncFree(){
     if(MODE!=='free') return;
     var it=fsel;
-    el('fhint').hidden=!!it; el('feditor').hidden=!it;
+    el('fhint').hidden=!!it; el('feditor').hidden=!it; bgBtn();
     if(!it){ el('fselname').textContent=''; return }
     var p=photoById(it.pid), idx=photos.indexOf(p), L=selList();
     var nm=p ? (p.name.length>18?p.name.slice(0,16)+'…':p.name) : '';
@@ -2046,8 +2122,271 @@
   window.addEventListener('paste',function(e){
     var it=(e.clipboardData&&e.clipboardData.items)||[], out=[];
     for(var n=0;n<it.length;n++) if(it[n].type.indexOf('image')===0) out.push(it[n].getAsFile());
-    if(out.length) addFiles(out);
+    if(!out.length || bg) return;
+    // โหมดวางอิสระ: วางรูปที่คัดลอกมา (PNG พื้นใสก็ยังใส) ลงแผ่นปัจจุบันเลย
+    if(MODE==='free') addFiles(out,function(added){
+      added.forEach(function(p){ addItem(photos.indexOf(p)) });
+      say(T('pastedPlaced'));
+    });
+    else addFiles(out);
   });
+
+  // ======================================================================
+  // ---------- ลบพื้นหลัง (โหมดวางอิสระ) ----------
+  // ทำงานในเบราว์เซอร์ทั้งหมด (รูปไม่ถูกส่งออกไปไหน) ด้วย @imgly/background-removal — โหลดเมื่อกดใช้ครั้งแรก
+  // ผลลัพธ์ = รูปใหม่ในแถบ (PNG พื้นใส) ที่จำรูปเดิมไว้ใน p.cut → เปิดแก้ส่วนที่เก็บ/ลบซ้ำได้
+  //   p.cut = {orig: รูปเดิม, auto: หน้ากากจากการลบอัตโนมัติ}  ·  หน้ากาก = ช่อง alpha (ทึบ = เก็บ)
+  // ======================================================================
+  var BG_LIB=null, BG_MAX=3000, BG_UNDO=12, bg=null, bgBusy=false;
+  function bgLib(){
+    if(!BG_LIB) BG_LIB=import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm')
+      .catch(function(e){ BG_LIB=null; throw e });
+    return BG_LIB;
+  }
+  function mkCanvas(w,h){ var c=document.createElement('canvas'); c.width=w; c.height=h; return c }
+  function toBlobP(cv,type,q){ return new Promise(function(res){ cv.toBlob(res,type,q) }) }
+  // วาดรูปลง canvas แล้วเหลือแต่ช่อง alpha (สีดำล้วน → ไฟล์ PNG ของหน้ากากเล็ก)
+  function maskFrom(im,W,H){
+    var m=mkCanvas(W,H), c=m.getContext('2d');
+    c.drawImage(im,0,0,W,H);
+    c.globalCompositeOperation='source-in'; c.fillStyle='#000'; c.fillRect(0,0,W,H);
+    c.globalCompositeOperation='source-over';
+    return m;
+  }
+  // ชิ้นที่เลือกซึ่งยังไม่เคยลบพื้นหลัง (ใช้ตอนเลือกหลายรูป → ลบพร้อมกันทีเดียว)
+  function bgTodo(){ return selList().filter(function(it){ var p=photoById(it.pid); return p&&!p.cut }) }
+  function bgBtn(){
+    var p=fsel&&photoById(fsel.pid), many=selList().length>1;
+    el('fBg').disabled=bgBusy || (many && !bgTodo().length);
+    el('fBg').textContent = bgBusy ? T('bgBusyBtn') :
+      many ? T('btnBgMany',bgTodo().length) : T(p&&p.cut ? 'btnBgEdit' : 'btnBg');
+  }
+  // ลบพื้นหลังอัตโนมัติของรูป p → {W,H,orig,mask,auto,origSrc,name}  (note = ข้อความนำหน้าสถานะ เช่น "2/5 · ")
+  function bgAutoCut(p,note){
+    return loadImage(p.src).then(function(im){
+      var k=Math.min(1,BG_MAX/Math.max(p.w,p.h)), W=Math.round(p.w*k), H=Math.round(p.h*k);
+      var orig=mkCanvas(W,H); orig.getContext('2d').drawImage(im,0,0,W,H);
+      // โมเดลทำงานที่ 1024 px อยู่แล้ว → ส่งรูปย่อ (JPG พื้นขาว) ไปหาหน้ากาก แล้วใช้หน้ากากกับรูปเต็ม
+      var k2=Math.min(1,2048/Math.max(W,H)), sm=mkCanvas(Math.round(W*k2),Math.round(H*k2)), sc=sm.getContext('2d');
+      sc.fillStyle='#fff'; sc.fillRect(0,0,sm.width,sm.height); sc.drawImage(orig,0,0,sm.width,sm.height);
+      return Promise.all([bgLib(),toBlobP(sm,'image/jpeg',0.92)]).then(function(a){
+        return a[0].removeBackground(a[1],{progress:function(key,done,total){
+          if(/^fetch/.test(key)&&total) say((note||'')+T('bgFetch',Math.round(done/total*100)));
+          else say((note||'')+T('bgWorking'));
+        }});
+      }).then(function(blob){
+        var u=URL.createObjectURL(blob);
+        return loadImage(u).then(function(mi){
+          URL.revokeObjectURL(u);
+          var mask=maskFrom(mi,W,H), auto=mkCanvas(W,H); auto.getContext('2d').drawImage(mask,0,0);
+          return {W:W,H:H,orig:orig,mask:mask,auto:auto,
+                  origSrc:k===1 ? p.src : orig.toDataURL('image/jpeg',0.95), name:p.name};
+        });
+      });
+    });
+  }
+  function bgCutPhoto(o,url){                              // รูปพื้นใสรูปใหม่ ต่อท้ายแถบรูปภาพ
+    var np={id:++PID,name:o.name.replace(/\.[^.]+$/,'')+'-cut.png',src:url,w:o.W,h:o.H,
+            rot:0,scale:1,dx:0,dy:0,cut:{orig:o.origSrc,auto:o.auto.toDataURL('image/png')}};
+    photos.push(np); return np;
+  }
+  function bgFailed(err){
+    if(window.console) console.error(err);
+    bgBusy=false; bgBtn(); say(T('bgFail'));
+  }
+  function bgStart(){
+    var it=fsel, p=it&&photoById(it.pid);
+    if(!p||bgBusy||bg) return;
+    if(selList().length>1){ bgStartMany(); return }
+    if(p.cut){                                             // เคยลบแล้ว → เปิดแก้ต่อจากของเดิม
+      Promise.all([loadImage(p.cut.orig),loadImage(p.src),loadImage(p.cut.auto)]).then(function(a){
+        var orig=mkCanvas(p.w,p.h); orig.getContext('2d').drawImage(a[0],0,0,p.w,p.h);
+        bgOpen({W:p.w,H:p.h,orig:orig,mask:maskFrom(a[1],p.w,p.h),auto:maskFrom(a[2],p.w,p.h),p:p,it:it});
+      });
+      return;
+    }
+    bgBusy=true; bgBtn(); say(T('bgLoading'));
+    bgAutoCut(p).then(function(o){
+      bgBusy=false; bgBtn();
+      if(fsel!==it){ say(''); return }                     // เปลี่ยนไปเลือกรูปอื่นระหว่างรอ → ไม่เปิดหน้าต่าง
+      o.p=null; o.it=it; bgOpen(o);
+    }).catch(bgFailed);
+  }
+  // เลือกหลายรูป: ลบพื้นหลังอัตโนมัติทุกรูปที่เลือกแล้ววางแทนที่เดิมทันที (ไม่เปิดหน้าต่างแก้ทีละรูป)
+  // ทั้งหมดนับเป็นการแก้ครั้งเดียว (Undo ครั้งเดียวกลับเป็นรูปเดิมทุกชิ้น) · รูปไหนยังไม่เนียน เลือกรูปนั้นแล้วกดแก้ทีหลังได้
+  function bgStartMany(){
+    var items=bgTodo(), pids=[];
+    items.forEach(function(it){ if(pids.indexOf(it.pid)<0) pids.push(it.pid) });
+    if(!pids.length) return;
+    bgBusy=true; bgBtn(); say(T('bgLoading'));
+    var made={};                                           // pid รูปเดิม → {o, url}
+    (function step(i){
+      if(i>=pids.length) return Promise.resolve();
+      var p=photoById(pids[i]);
+      if(!p) return step(i+1);
+      return bgAutoCut(p,(i+1)+'/'+pids.length+' · ').then(function(o){
+        var out=mkCanvas(o.W,o.H), c=out.getContext('2d');
+        c.drawImage(o.orig,0,0); c.globalCompositeOperation='destination-in'; c.drawImage(o.mask,0,0);
+        made[pids[i]]={o:o,url:out.toDataURL('image/png')};
+        return step(i+1);
+      });
+    })(0).then(function(){
+      // ระหว่างรออาจมีการลบ/ย้อนกลับ → เปลี่ยนเฉพาะชิ้นที่ยังอยู่บนแผ่น
+      var live=[];
+      FREE.sheets.forEach(function(sh){ sh.items.forEach(function(it){
+        if(items.indexOf(it)>=0 && made[it.pid]) live.push(it) }) });
+      bgBusy=false;
+      if(!live.length){ bgBtn(); say(''); return }
+      checkpoint();
+      var np={};
+      live.forEach(function(it){
+        var m=made[it.pid], q=np[it.pid]||(np[it.pid]=bgCutPhoto(m.o,m.url));
+        it.pid=q.id; it.c.w=q.w; it.c.h=q.h;
+      });
+      buildFree(); renderStrip(); syncEditor(); say(T('bgManyDone',live.length));
+    }).catch(bgFailed);
+  }
+  function bgOpen(o){
+    bg=o; bg.undo=[]; bg.tool='keep'; bg.zoom=1;
+    bg.mc=bg.mask.getContext('2d');
+    var cv=el('bgCv'); cv.width=bg.W; cv.height=bg.H; bg.oc=cv.getContext('2d');
+    el('bgOrig').src=bg.orig.toDataURL('image/jpeg',0.8);
+    el('bgZoom').value=100; el('bgm').hidden=false;
+    bgTool('keep'); bgPaint(); bgLayout(); el('bgUndo').disabled=true;
+    say(T('bgHint'));
+  }
+  function bgClose(){ bg=null; el('bgm').hidden=true; el('bgCur').hidden=true; el('bgOrig').removeAttribute('src') }
+  // วาดผลลัพธ์ (รูปเดิม × หน้ากาก) เฉพาะบริเวณที่เปลี่ยน
+  function bgPaint(x,y,w,h){
+    var c=bg.oc;
+    if(x==null){ x=0; y=0; w=bg.W; h=bg.H }
+    x=Math.max(0,Math.floor(x)); y=Math.max(0,Math.floor(y));
+    w=Math.min(bg.W-x,Math.ceil(w)+1); h=Math.min(bg.H-y,Math.ceil(h)+1);
+    if(w<=0||h<=0) return;
+    c.save(); c.beginPath(); c.rect(x,y,w,h); c.clip();
+    c.clearRect(x,y,w,h);
+    c.drawImage(bg.orig,x,y,w,h,x,y,w,h);
+    c.globalCompositeOperation='destination-in';
+    c.drawImage(bg.mask,x,y,w,h,x,y,w,h);
+    c.restore();
+  }
+  function bgLayout(ax,ay){                                // ax,ay = จุดบนจอที่ให้อยู่กับที่ตอนซูม
+    var v=el('bgView'), st=el('bgStage'), r0=st.getBoundingClientRect();
+    var fit=Math.min((v.clientWidth-20)/bg.W,(v.clientHeight-20)/bg.H);
+    var fx=ax==null?0.5:(ax-r0.left)/r0.width, fy=ay==null?0.5:(ay-r0.top)/r0.height;
+    st.style.width=(bg.W*fit*bg.zoom)+'px'; st.style.height=(bg.H*fit*bg.zoom)+'px';
+    var vr=v.getBoundingClientRect(), r1=st.getBoundingClientRect();
+    if(ax==null){ ax=vr.left+vr.width/2; ay=vr.top+vr.height/2 }
+    v.scrollLeft+=r1.left+fx*r1.width-ax; v.scrollTop+=r1.top+fy*r1.height-ay;
+  }
+  function bgTool(t){
+    bg.tool=t;
+    ['keep','erase','move'].forEach(function(k){
+      el('bg'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('on',k===t) });
+    el('bgCv').classList.toggle('move',t==='move');
+    if(t==='move') el('bgCur').hidden=true;
+  }
+  function bgSnap(){                                       // เก็บช่อง alpha ของหน้ากากไว้ย้อนกลับ
+    var d=bg.mc.getImageData(0,0,bg.W,bg.H).data, a=new Uint8Array(bg.W*bg.H);
+    for(var i=0,n=a.length;i<n;i++) a[i]=d[i*4+3];
+    bg.undo.push(a); if(bg.undo.length>BG_UNDO) bg.undo.shift();
+    el('bgUndo').disabled=false;
+  }
+  function bgUndo(){
+    if(!bg||!bg.undo.length) return;
+    var a=bg.undo.pop(), id=bg.mc.createImageData(bg.W,bg.H), d=id.data;
+    for(var i=0,n=a.length;i<n;i++) d[i*4+3]=a[i];
+    bg.mc.putImageData(id,0,0); bgPaint();
+    el('bgUndo').disabled=!bg.undo.length;
+  }
+  function bgStroke(x0,y0,x1,y1,r){
+    var m=bg.mc;
+    m.save();
+    m.globalCompositeOperation = bg.tool==='keep' ? 'source-over' : 'destination-out';
+    m.strokeStyle='#000'; m.fillStyle='#000'; m.lineCap='round'; m.lineJoin='round'; m.lineWidth=r*2;
+    m.beginPath(); m.moveTo(x0,y0); m.lineTo(x1,y1); m.stroke();
+    m.beginPath(); m.arc(x1,y1,r,0,Math.PI*2); m.fill();
+    m.restore();
+    bgPaint(Math.min(x0,x1)-r-2,Math.min(y0,y1)-r-2,Math.abs(x1-x0)+2*r+4,Math.abs(y1-y0)+2*r+4);
+  }
+  (function(){
+    var cv=el('bgCv'), view=el('bgView'), cur=el('bgCur'), on=false, lx=0, ly=0, px=0, py=0;
+    function pt(e){ var r=cv.getBoundingClientRect(), k=bg.W/r.width;
+      return {x:(e.clientX-r.left)*k, y:(e.clientY-r.top)*k, r:+el('bgSz').value/2*k} }
+    function showCur(e){
+      if(!bg||bg.tool==='move'||e.pointerType==='touch'&&!on){ cur.hidden=true; return }
+      var s=+el('bgSz').value;
+      cur.hidden=false; cur.style.width=cur.style.height=s+'px';
+      cur.style.left=e.clientX+'px'; cur.style.top=e.clientY+'px';
+    }
+    cv.addEventListener('pointerdown',function(e){
+      if(!bg||e.button>0) return;
+      on=true; try{ cv.setPointerCapture(e.pointerId) }catch(err){}
+      e.preventDefault();
+      if(bg.tool==='move'){ px=e.clientX; py=e.clientY; return }
+      bgSnap();
+      var p=pt(e); lx=p.x; ly=p.y; bgStroke(lx,ly,lx,ly,p.r); showCur(e);
+    });
+    cv.addEventListener('pointermove',function(e){
+      if(!bg) return;
+      showCur(e);
+      if(!on) return;
+      if(bg.tool==='move'){
+        view.scrollLeft-=e.clientX-px; view.scrollTop-=e.clientY-py; px=e.clientX; py=e.clientY; return;
+      }
+      var p=pt(e); bgStroke(lx,ly,p.x,p.y,p.r); lx=p.x; ly=p.y;
+    });
+    function up(e){ if(!on) return; on=false; try{ cv.releasePointerCapture(e.pointerId) }catch(err){}
+      if(e.pointerType==='touch') cur.hidden=true }
+    cv.addEventListener('pointerup',up);
+    cv.addEventListener('pointercancel',up);
+    cv.addEventListener('pointerleave',function(){ if(!on) cur.hidden=true });
+    view.addEventListener('wheel',function(e){
+      if(!bg) return;
+      e.preventDefault();
+      bg.zoom=Math.max(1,Math.min(8,bg.zoom*(e.deltaY<0?1.15:1/1.15)));
+      el('bgZoom').value=Math.round(bg.zoom*100); bgLayout(e.clientX,e.clientY); cur.hidden=true;
+    },{passive:false});
+    el('bgZoom').addEventListener('input',function(){ if(bg){ bg.zoom=el('bgZoom').value/100; bgLayout() } });
+    el('bgKeep').addEventListener('click',function(){ bgTool('keep') });
+    el('bgErase').addEventListener('click',function(){ bgTool('erase') });
+    el('bgMove').addEventListener('click',function(){ bgTool('move') });
+    el('bgGhost').addEventListener('change',function(){ el('bgOrig').classList.toggle('off',!el('bgGhost').checked) });
+    el('bgUndo').addEventListener('click',bgUndo);
+    el('bgAuto').addEventListener('click',function(){
+      bgSnap(); bg.mc.clearRect(0,0,bg.W,bg.H); bg.mc.drawImage(bg.auto,0,0); bgPaint() });
+    el('bgAll').addEventListener('click',function(){
+      bgSnap(); bg.mc.fillStyle='#000'; bg.mc.fillRect(0,0,bg.W,bg.H); bgPaint() });
+    el('bgCancel').addEventListener('click',function(){ bgClose(); say('') });
+    el('bgPng').addEventListener('click',function(){
+      var nm=(bg.p?bg.p.name:bg.name.replace(/\.[^.]+$/,'')+'-cut.png');
+      toBlobP(el('bgCv'),'image/png').then(function(b){
+        var a=document.createElement('a'), u=URL.createObjectURL(b);
+        a.href=u; a.download=nm; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(u) },4000);
+      });
+    });
+    el('bgDone').addEventListener('click',function(){
+      var url=el('bgCv').toDataURL('image/png'), it=bg.it;
+      if(bg.p) bg.p.src=url;                               // แก้รูปที่เคยลบแล้ว: ทุกชิ้นที่ใช้รูปนี้เปลี่ยนตาม
+      else {
+        // รูปใหม่ต่อท้ายแถบ รูปเดิมยังอยู่ · เฉพาะชิ้นที่เลือกเปลี่ยนไปใช้รูปพื้นใส (Undo ย้อนกลับเป็นรูปเดิมได้)
+        checkpoint();
+        var np=bgCutPhoto(bg,url);
+        it.pid=np.id; it.c.w=np.w; it.c.h=np.h;
+      }
+      bgClose(); buildFree(); renderStrip(); syncEditor(); say(T('bgPlaced'));
+    });
+    el('fBg').addEventListener('click',bgStart);
+    // ขณะเปิดหน้าต่างนี้ คีย์ลัดของหน้าหลัก (Delete, Ctrl+Z, ลูกศร…) ต้องไม่ทำงาน
+    window.addEventListener('keydown',function(e){
+      if(!bg) return;
+      e.stopImmediatePropagation();
+      if(e.key==='Escape'){ bgClose(); say('') }
+      else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); bgUndo() }
+    },true);
+    window.addEventListener('resize',function(){ if(bg) bgLayout() });
+  })();
 
   // ---------- ลากเลื่อนรูปในกรอบ ----------
   function attachDrag(cd){
