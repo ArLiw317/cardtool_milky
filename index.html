@@ -219,6 +219,18 @@
   .fl-under,.fl-clip{position:absolute;inset:0}
   .fl-under{opacity:.35}
   .fl-clip{overflow:hidden}
+  /* ชั้นบนสุด: โซนหมุนอิสระนอกมุมทั้งสี่ของรูปที่เลือก (ไม่ถูกตัดตรงขอบกรอบ/ขอบกระดาษ) */
+  .fl-rot{position:absolute;inset:0;pointer-events:none}
+  .frbox{position:absolute;display:none;pointer-events:none;transform-origin:50% 50%}
+  .frbox.pick{display:block}
+  .frbox.cropping{display:none}
+  .frz{position:absolute;pointer-events:auto;touch-action:none;width:calc(22px / var(--z,1));height:calc(22px / var(--z,1));
+       cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='white' stroke-width='4.5'%3E%3Cpath d='M19 12a7 7 0 1 1-2.4-5.3'/%3E%3Cpath d='M17.2 2.6v4.6h-4.6'/%3E%3C/g%3E%3Cg stroke='black' stroke-width='2'%3E%3Cpath d='M19 12a7 7 0 1 1-2.4-5.3'/%3E%3Cpath d='M17.2 2.6v4.6h-4.6'/%3E%3C/g%3E%3C/svg%3E") 12 12, alias}
+  .frz.tl{left:calc(-22px / var(--z,1));top:calc(-22px / var(--z,1))}
+  .frz.tr{right:calc(-22px / var(--z,1));top:calc(-22px / var(--z,1))}
+  .frz.bl{left:calc(-22px / var(--z,1));bottom:calc(-22px / var(--z,1))}
+  .frz.br{right:calc(-22px / var(--z,1));bottom:calc(-22px / var(--z,1))}
+  @media print{ .fl-rot{display:none !important} }
   .sheet.emptyfree::before{content:attr(data-hint);position:absolute;inset:0;display:flex;align-items:center;
       justify-content:center;text-align:center;padding:10mm;color:#9AA3AE;font-size:5mm;pointer-events:none}
   .mmrow{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -453,8 +465,7 @@
                   <option value="strip" data-i18n="optSizeStrip">รูปยาว (ตู้สติ๊กเกอร์) — 61 × 205 มม.</option>
                   <option value="a5" data-i18n="optSizeA5">รูปขนาด A5 — 130 × 204 มม.</option>
                   <option value="sq25" data-i18n="optSizeSq25">รูปจัตุรัส — 25 × 25 มม.</option>
-                  <option value="sq25" data-i18n="optSizeSq25">รูปจัตุรัส — 25 × 25 มม.</option>
-                <option value="id1" data-i18n="optSizeId1">รูปติดบัตร 1 นิ้ว — 25 × 35 มม.</option>
+                  <option value="id1" data-i18n="optSizeId1">รูปติดบัตร 1 นิ้ว — 25 × 35 มม.</option>
                   <option value="id15" data-i18n="optSizeId15">รูปติดบัตร 1.5 นิ้ว — 30 × 40 มม.</option>
                   <option value="id2" data-i18n="optSizeId2">รูปติดบัตร 2 นิ้ว — 40 × 55 มม.</option>
                   <option value="page" data-i18n="optPresetPage">เต็มพื้นที่พิมพ์ของแผ่น</option>
@@ -695,7 +706,7 @@
       undoTitle:'ย้อนกลับ (Ctrl+Z)', redoTitle:'ทำซ้ำ (Ctrl+Y)', undone:'ย้อนกลับแล้ว', redone:'ทำซ้ำแล้ว',
       lblPaperOri:'แนวกระดาษ', btnAddAll:'ใส่ทุกรูปลงแผ่นนี้', btnAddSheet:'+ เพิ่มแผ่น', btnDelSheet:'ลบแผ่นนี้',
       secFreeItem:'รูปบนแผ่น',
-      freeHint:'คลิกรูปในแถบ “รูปภาพ” หรือลากรูป/ไฟล์มาวางบนแผ่นได้เลย · ลาก = ย้ายกรอบ · ลากมุมขวาล่าง = ปรับขนาด · ดับเบิลคลิก = ครอป · ลากบนที่ว่าง = คลุมเลือกหลายรูป · Ctrl+คลิก = เลือกเพิ่ม (Ctrl+A ทั้งแผ่น) · Shift+ลาก = เลื่อนรูปในกรอบ · Alt ค้าง = ไม่ดูดติด · ลากล้นกระดาษได้ (ส่วนที่ล้นไม่พิมพ์)',
+      freeHint:'คลิกรูปในแถบ “รูปภาพ” หรือลากรูป/ไฟล์มาวางบนแผ่นได้เลย · ลาก = ย้ายกรอบ · ลากมุมขวาล่าง = ปรับขนาด · ลากนอกมุมกรอบ = หมุนอิสระ (Shift = ทีละ 15°) · ดับเบิลคลิก = ครอป · ลากบนที่ว่าง = คลุมเลือกหลายรูป · Ctrl+คลิก = เลือกเพิ่ม (Ctrl+A ทั้งแผ่น) · Shift+ลาก = เลื่อนรูปในกรอบ · Alt ค้าง = ไม่ดูดติด · ลากล้นกระดาษได้ (ส่วนที่ล้นไม่พิมพ์)',
       cropHint:'โหมดครอป: ลากขอบ = ตัด/เปิดขอบรูป · ลากรูป = เลื่อนรูปในกรอบ · ดับเบิลคลิก / Enter / Esc = เสร็จ',
       lblRotFrame:'หมุนกรอบ', btnRot90L:'↺ 90°', btnRot90R:'↻ 90°', btnRotReset:'รีเซ็ต', btnPan:'เลื่อนรูปในกรอบ', panHint:'หรือกด Shift ค้างแล้วลาก',
       btnSelAll:'เลือกทั้งแผ่น', selAllHint:'หรือกด Ctrl+A',
@@ -838,7 +849,7 @@
       undoTitle:'Undo (Ctrl+Z)', redoTitle:'Redo (Ctrl+Y)', undone:'Undone', redone:'Redone',
       lblPaperOri:'Paper orientation', btnAddAll:'Add all photos to this sheet', btnAddSheet:'+ Add sheet', btnDelSheet:'Delete this sheet',
       secFreeItem:'Photo on sheet',
-      freeHint:'Click a photo in “Photos”, or drag a photo or file straight onto a sheet · drag = move frame · bottom-right corner = resize · double-click = crop · drag on empty space = box-select several · Ctrl+click = add to selection (Ctrl+A = whole sheet) · Shift+drag = pan photo inside the frame · hold Alt = no snapping · frames may overflow the paper (the overflow is not printed)',
+      freeHint:'Click a photo in “Photos”, or drag a photo or file straight onto a sheet · drag = move frame · bottom-right corner = resize · drag just outside a corner = rotate freely (Shift = 15° steps) · double-click = crop · drag on empty space = box-select several · Ctrl+click = add to selection (Ctrl+A = whole sheet) · Shift+drag = pan photo inside the frame · hold Alt = no snapping · frames may overflow the paper (the overflow is not printed)',
       cropHint:'Crop mode: drag an edge = trim/restore · drag the photo = pan · double-click / Enter / Esc = done',
       lblRotFrame:'Rotate frame', btnRot90L:'↺ 90°', btnRot90R:'↻ 90°', btnRotReset:'Reset', btnPan:'Pan photo in frame', panHint:'Or hold Shift and drag',
       btnSelAll:'Select whole sheet', selAllHint:'Or press Ctrl+A',
@@ -1774,10 +1785,11 @@
     }
     cd.classList.toggle('pick',selList().indexOf(it)>=0);
     cd.classList.toggle('cropping',it===fcrop);
+    syncRot(cd);
   }
   function renderFreeSel(){ var L=selList(); cardEls.forEach(function(cd){ if(L.indexOf(cd._it)>=0) renderItem(cd) }) }
   function markPick(){ var L=selList(); cardEls.forEach(function(cd){
-    cd.classList.toggle('pick',L.indexOf(cd._it)>=0); cd.classList.toggle('cropping',cd._it===fcrop) }) }
+    cd.classList.toggle('pick',L.indexOf(cd._it)>=0); cd.classList.toggle('cropping',cd._it===fcrop); syncRot(cd) }) }
   // ทุกชิ้นมี 2 ชุดบนจอ (ชั้นจาง + ชั้นที่ตัดตรงขอบกระดาษ) — วาดใหม่ทั้งสองชุดของชิ้นนี้
   function renderItemAll(it){ cardEls.forEach(function(cd){ if(cd._it===it) renderItem(cd) }) }
 
@@ -1806,6 +1818,45 @@
     say(T('itemSize',r1(nw),r1(nh)));
   }
 
+  // กล่องโซนหมุน (อยู่ชั้น .fl-rot) วางทับกรอบของชิ้นเดียวกันพอดี — เห็นเฉพาะตอนชิ้นนั้นถูกเลือกและไม่ได้ครอปอยู่
+  function syncRot(cd){
+    var b=cd._rot; if(!b) return;
+    b.style.left=cd.style.left; b.style.top=cd.style.top; b.style.width=cd.style.width; b.style.height=cd.style.height;
+    b.style.transform=cd.style.transform;
+    b.classList.toggle('pick',cd.classList.contains('pick'));
+    b.classList.toggle('cropping',cd.classList.contains('cropping'));
+  }
+  // ลากโซนนอกมุมกรอบ = หมุนอิสระรอบจุดกึ่งกลาง (ทุกชิ้นที่เลือกหมุนเท่ากัน รอบกึ่งกลางของตัวเอง)
+  // ดูดเข้า 0/90/180/270° เมื่อใกล้ไม่เกิน 3° (Alt ค้าง = ไม่ดูด) · Shift ค้าง = ทีละ 15°
+  function attachRot(z,it,box,s){
+    var on=false, cx=0, cy=0, a0=0, base=0, grp=[];
+    z.addEventListener('pointerdown',function(e){
+      if(e.button>0) return;
+      cur=s;
+      if(selList().indexOf(it)<0) setSel(it); else fsel=it;
+      checkpoint();
+      var r=box.getBoundingClientRect(); cx=r.left+r.width/2; cy=r.top+r.height/2;
+      a0=Math.atan2(e.clientY-cy,e.clientX-cx); base=it.ang||0;
+      grp=selList().map(function(o){ return {it:o,a:o.ang||0,x:o.x,y:o.y} });
+      on=true; try{ z.setPointerCapture(e.pointerId) }catch(err){}
+      e.preventDefault(); e.stopPropagation();
+    });
+    z.addEventListener('pointermove',function(e){
+      if(!on) return;
+      var t=normAng(base+(Math.atan2(e.clientY-cy,e.clientX-cx)-a0)*180/Math.PI);
+      if(e.shiftKey) t=normAng(Math.round(t/15)*15);
+      else if(!e.altKey) [0,90,180,270,360].forEach(function(q){ if(Math.abs(t-q)<=3) t=q%360 });
+      grp.forEach(function(g){
+        g.it.ang=normAng(g.a+t-base); g.it.x=g.x; g.it.y=g.y;
+        clampItem(g.it); renderItemAll(g.it);
+      });
+      syncFree(); say(t+'°');
+    });
+    function end(e){ if(!on) return; on=false; try{ z.releasePointerCapture(e.pointerId) }catch(err){} }
+    z.addEventListener('pointerup',end);
+    z.addEventListener('pointercancel',end);
+  }
+
   function buildFree(){
     var pp=curPaper();
     if(!FREE.sheets.length) FREE.sheets.push({items:[]});
@@ -1822,11 +1873,16 @@
       // ชั้นล่าง: ทั้งชิ้นแบบจาง (เห็นส่วนที่ล้นกระดาษและจับลากได้) · ชั้นบน: ตัดตรงขอบกระดาษ = สิ่งที่จะพิมพ์ออกมา
       var under=document.createElement('div'); under.className='fl-under';
       var clip=document.createElement('div'); clip.className='fl-clip';
-      sh.appendChild(under); sh.appendChild(clip);
+      var rotl=document.createElement('div'); rotl.className='fl-rot';
+      sh.appendChild(under); sh.appendChild(clip); sh.appendChild(rotl);
       shd.items.forEach(function(it){
         clampItem(it);
+        var rb=document.createElement('div'); rb.className='frbox'; rotl.appendChild(rb);
+        ['tl','tr','bl','br'].forEach(function(k){
+          var z=document.createElement('span'); z.className='frz '+k; rb.appendChild(z); attachRot(z,it,rb,s) });
         [under,clip].forEach(function(layer){
           var cd=document.createElement('div'); cd.className='card fitem'; cd._it=it; cd.dataset.sheet=s;
+          if(layer===clip) cd._rot=rb;
           var im=document.createElement('img'); im.alt=''; cd.appendChild(im);
           var h=document.createElement('span'); h.className='fh'; cd.appendChild(h);
           ['t','b','l','r'].forEach(function(e){
